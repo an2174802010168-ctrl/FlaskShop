@@ -19,6 +19,18 @@ def _send_async(app, order_id):
             send_order_confirmation(order)
 
 
+def _queue_confirmation(order_id):
+    """Gửi email xác nhận trong luồng nền để không làm chậm bước đặt hàng.
+    Khi chạy test thì gửi đồng bộ: luồng nền dùng chung kết nối SQLite trong bộ nhớ
+    với test nên gây lỗi chập chờn (lúc đạt, lúc không)."""
+    app = current_app._get_current_object()
+    if app.config.get('TESTING'):
+        _send_async(app, order_id)
+    else:
+        threading.Thread(target=_send_async, args=(app, order_id),
+                         daemon=True).start()
+
+
 @bp.route('/checkout', methods=['GET', 'POST'])
 @login_required
 def checkout():
@@ -56,9 +68,7 @@ def checkout():
                                          price=line.product.price, quantity=line.quantity))
         db.session.commit()
         session.pop('cart', None)
-        threading.Thread(target=_send_async,
-                         args=(current_app._get_current_object(), order.id),
-                         daemon=True).start()
+        _queue_confirmation(order.id)
         flash(f'Đặt hàng thành công! Mã đơn của bạn là #{order.id}.', 'success')
         return redirect(url_for('orders.detail', id=order.id))
 

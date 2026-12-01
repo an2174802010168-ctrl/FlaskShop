@@ -225,6 +225,10 @@ class RagCase(AppCase):
         r = rag.answer('Có áo nào từ 400k trở lên không?')
         self.assertIn('Áo khoác gió', r['answer'])
         self.assertNotIn('Áo thun cotton nam', r['answer'])
+        # câu hỏi ở slide mở đầu: hỏi tồn kho kèm điều kiện giá
+        r = rag.answer('Áo dưới 300k còn hàng không?')
+        self.assertIn('Áo thun cotton nam – 199.000 VND – Còn hàng [1]', r['answer'])
+        self.assertNotIn('Áo khoác gió', r['answer'])
 
     def test_headphones_under_price_are_reported_with_matching_citation(self):
         self.p['tainghe'].price = 450000

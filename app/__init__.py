@@ -6,6 +6,8 @@ from flask_login import LoginManager
 from flask_wtf.csrf import CSRFProtect
 from config import Config
 from flask_mail import Mail
+from sqlalchemy import event
+from sqlalchemy.engine import Engine
 
 mail = Mail()
 db = SQLAlchemy()
@@ -15,6 +17,16 @@ login.login_view = 'auth.login'
 login.login_message = 'Vui lòng đăng nhập để tiếp tục.'
 login.login_message_category = 'warning'
 csrf = CSRFProtect()
+
+
+@event.listens_for(Engine, 'connect')
+def _sqlite_unicode_lower(dbapi_conn, _record):
+    """SQLite chỉ hạ chữ thường cho ASCII nên ilike('%áo%') không khớp 'Áo thun'.
+    Đăng ký lại lower() theo Unicode (PostgreSQL đã làm đúng sẵn)."""
+    if type(dbapi_conn).__module__.startswith('sqlite3'):
+        dbapi_conn.create_function(
+            'lower', 1, lambda v: v.lower() if isinstance(v, str) else v,
+            deterministic=True)
 
 
 def create_app(config_class=Config):

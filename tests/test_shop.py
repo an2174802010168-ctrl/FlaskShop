@@ -24,6 +24,8 @@ def test_catalog_hides_inactive_and_supports_search(client):
     assert 'Áo thun' in html and 'Đã ẩn' not in html
     html = client.get('/?q=jean').get_data(as_text=True)
     assert 'Quần jean' in html and 'Áo thun' not in html
+    html = client.get('/?q=áo').get_data(as_text=True)      # chữ thường khớp 'Áo thun'
+    assert 'Áo thun' in html and 'Quần jean' not in html
 
 
 def test_sort_by_price_desc(client):

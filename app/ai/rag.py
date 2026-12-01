@@ -269,7 +269,7 @@ def is_product_lookup(query: str) -> bool:
         return False
     return any(term in normalized for term in (
         'sản phẩm', 'mặt hàng', 'tìm', 'gợi ý', 'đề xuất', 'tư vấn',
-        'loại nào', 'mẫu nào', 'mua', 'có '))
+        'loại nào', 'mẫu nào', 'mua', 'có ', 'còn hàng'))
 
 
 def product_lookup_response(query: str, messages: list[dict]) -> str | None:

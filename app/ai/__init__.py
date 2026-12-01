@@ -33,7 +33,7 @@ DEFAULTS = {
     'LLM_TIMEOUT': (120.0, float),
     # Embedding: 'ollama' | 'openai' | 'local' (WordLlama, offline)
     'EMBED_PROVIDER': ('local', str),
-    'EMBED_MODEL': ('nomic-embed-text', str),
+    'EMBED_MODEL': ('bge-m3', str),
     'EMBED_BASE_URL': (None, str),      # mặc định = LLM_BASE_URL
     'EMBED_API_KEY': (None, str),       # mặc định = LLM_API_KEY
     # Truy hồi

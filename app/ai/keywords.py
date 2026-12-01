@@ -48,10 +48,16 @@ def keyword_scores(query: str, texts: list[str]) -> list[float]:
     return [sum(idf[t] for t in q_terms & d) / total for d in doc_terms]
 
 
+# Từ hỏi về tình trạng kho ("còn hàng chưa?"): không phải tên/đặc điểm sản phẩm,
+# nên không tính vào độ khớp (nếu không "Áo ... còn hàng không?" chỉ khớp 1/3 từ).
+AVAILABILITY_WORDS = {'còn', 'hết', 'hàng', 'chưa'}
+
+
 def product_match(question: str, fields: dict[str, str]) -> int:
     """Return matched product keywords when at least half the query is relevant."""
     words = {t for t in tokenize(question)
-             if t not in STOPWORDS and len(t) > 1 and not t.isdigit()}
+             if t not in STOPWORDS and t not in AVAILABILITY_WORDS
+             and len(t) > 1 and not t.isdigit()}
     searchable = set(tokenize(' '.join(
         fields.get(key, '') for key in ('Tên', 'Danh mục', 'Mô tả'))))
     matched = len(words & searchable)
