@@ -23,7 +23,6 @@ from app.ai import prompts
 from app.ai.chunking import Chunk, chunk_markdown
 from app.ai.embeddings import Embedder
 from app.ai.filters import PriceRange, parse_price, remove_price
-from app.ai.demo import parse_prompt, product_fields
 from app.ai.guard import filter_contexts, looks_like_injection
 from app.ai.keywords import product_match
 from app.ai.llm import LLMClient
@@ -272,21 +271,9 @@ def is_product_lookup(query: str) -> bool:
         'loại nào', 'mẫu nào', 'mua', 'có ', 'còn hàng'))
 
 
-def product_lookup_response(query: str, messages: list[dict]) -> str | None:
-    """Build product answers from matched catalog data, not generated claims."""
-    if not is_product_lookup(query):
-        return None
-    _, contexts = parse_prompt(messages[-1]['content'])
-    products = [(n, product_fields(body)) for n, body in contexts]
-    products = [(n, fields) for n, fields in products if fields.get('Tên')]
-    if not products:
-        return PRODUCT_NOT_FOUND
-    lines = [
-        f"- {fields['Tên']} – {fields.get('Giá', '?')} – "
-        f"{fields.get('Tình trạng', '?')} [{n}]"
-        for n, fields in products
-    ]
-    return f'Tìm thấy {len(products)} sản phẩm phù hợp:\n' + '\n'.join(lines)
+def no_context_reply(query: str) -> str:
+    """Không có nguồn phù hợp -> từ chối (không gọi LLM, không bịa)."""
+    return PRODUCT_NOT_FOUND if is_product_lookup(query) else prompts.NO_ANSWER
 
 
 # ------------------------- Dựng prompt & trả lời ---------------------------
@@ -341,13 +328,8 @@ def answer(query: str, history: list[dict] | None = None) -> dict:
                 'refused': True}
     messages, citations, blocked = prepare(query, history)
     if not citations:  # không có ngữ cảnh -> từ chối, khỏi tốn lượt gọi LLM
-        response = product_lookup_response(query, messages)
-        return {'answer': response or prompts.NO_ANSWER, 'citations': [],
+        return {'answer': no_context_reply(query), 'citations': [],
                 'blocked': blocked, 'refused': True}
-    response = product_lookup_response(query, messages)
-    if response is not None:
-        return {'answer': response, 'citations': citations,
-                'blocked': blocked, 'refused': False}
     text = LLMClient.from_config().chat(messages)
     refused = prompts.NO_ANSWER in text  # LLM tự nhận là không có thông tin
     return {'answer': text, 'citations': [] if refused else citations,

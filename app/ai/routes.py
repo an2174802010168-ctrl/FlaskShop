@@ -224,8 +224,6 @@ def assistant_stream():
         except AI_ERRORS as e:
             return Response(sse({'error': str(e)}, 'llm_error'), 503,
                             mimetype='text/event-stream')
-    product_response = (rag.product_lookup_response(question, messages)
-                        if messages is not None else None)
 
     def generate():
         # Nguồn được gửi TRƯỚC khi LLM trả lời; nếu rốt cuộc LLM từ chối thì sự kiện
@@ -234,11 +232,8 @@ def assistant_stream():
         refused = True
         if messages is None:
             yield sse({'delta': rag.REFUSE_INJECTION})
-        elif product_response is not None:
-            yield sse({'delta': product_response})
-            refused = product_response == rag.PRODUCT_NOT_FOUND
         elif not citations:
-            yield sse({'delta': prompts.NO_ANSWER})
+            yield sse({'delta': rag.no_context_reply(question)})
         else:
             parts = []
             try:

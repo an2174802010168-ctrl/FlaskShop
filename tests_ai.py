@@ -573,18 +573,17 @@ class MockRouteCase(AppCase):
         self.server.requests.clear()
         html = self.client.get(
             '/ai/assistant?q=Có+tai+nghe+nào+dưới+500k+không').get_data(as_text=True)
-        self.assertIn('Tìm thấy 1 sản phẩm phù hợp:', html)
-        self.assertIn('Tai nghe Bluetooth', html)
-        self.assertNotIn('Xin lỗi, tôi không tìm thấy', html)
-        self.assertFalse(any(
-            request['path'] == '/api/chat' for request in self.server.requests))
+        # câu hỏi sản phẩm cũng phải đi qua LLM thật (ngữ cảnh có Tai nghe Bluetooth)
+        chats = [r for r in self.server.requests if r['path'] == '/api/chat']
+        self.assertEqual(len(chats), 1)
+        self.assertIn('Tai nghe Bluetooth', chats[0]['body']['messages'][-1]['content'])
+        self.assertIn('(mock)', html)
         self.assertNotIn('Chế độ demo', html)
 
     def test_stream_with_ollama(self):
         body = self.client.get(
             '/ai/assistant/stream?q=Có+tai+nghe+nào+dưới+500k+không').get_data(as_text=True)
-        self.assertIn('Tìm thấy 1 sản phẩm phù hợp:', body)
-        self.assertIn('Tai nghe Bluetooth', body)
+        self.assertIn('(mock)', body)  # văn bản do LLM (mock) sinh ra
         self.assertIn('event: done', body)
         self.assertTrue(body.endswith(
             'event: done\ndata: {"refused": false}\n\n'))

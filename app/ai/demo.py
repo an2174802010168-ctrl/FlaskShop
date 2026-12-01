@@ -61,16 +61,21 @@ def rag_extract(user_msg: str, max_sentences: int = 3,
             overlap = len(q_terms & terms(s))
             if overlap >= min_overlap:
                 scored.append((overlap, -n, s, n))
-    lines = []
-    for _, _, n, f in sorted(products, reverse=True)[:max_sentences]:
-        lines.append(f"- {f['Tên']} – {f.get('Giá', '?')} – "
-                     f"{f.get('Tình trạng', '?')} [{n}]")
-    for _, _, s, n in sorted(scored, reverse=True)[:max_sentences]:
-        lines.append(f'- {s} [{n}]')
-    if not lines:
+    product_lines = [
+        f"- {f['Tên']} – {f.get('Giá', '?')} – {f.get('Tình trạng', '?')} [{n}]"
+        for _, _, n, f in sorted(products, reverse=True)[:max_sentences]]
+    doc_lines = [f'- {s} [{n}]'
+                 for _, _, s, n in sorted(scored, reverse=True)[:max_sentences]]
+    if not product_lines and not doc_lines:
         return f'{DEMO_TAG} {prompts.NO_ANSWER}'
-    return f'{DEMO_TAG} Thông tin liên quan nhất trong ngữ cảnh:\n' + \
-        '\n'.join(lines)
+    parts = []
+    if product_lines:  # định dạng như ví dụ ở slide mở đầu của báo cáo
+        parts.append(f'Tìm thấy {len(product_lines)} sản phẩm phù hợp:\n' +
+                     '\n'.join(product_lines))
+    if doc_lines:
+        parts.append(f'{DEMO_TAG} Thông tin liên quan nhất trong ngữ cảnh:\n' +
+                     '\n'.join(doc_lines))
+    return '\n\n'.join(parts)
 
 
 def summary_line(text: str, max_chars: int = 100) -> str:
